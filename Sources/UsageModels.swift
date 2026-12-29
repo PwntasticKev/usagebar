@@ -1,7 +1,7 @@
 import Foundation
 
 /// One rate-limit window as reported by a provider. Immutable value type.
-struct UsageSnapshot: Equatable {
+struct UsageSnapshot: Equatable, Codable {
     let usedPercent: Double
     let resetsAt: Date?
     let windowSeconds: TimeInterval
@@ -55,6 +55,7 @@ enum UsageError: LocalizedError, Equatable {
         switch self {
         case .credentialsMissing(let hint): return "No login found. \(hint)"
         case .unauthorized(let hint): return "Login expired. \(hint)"
+        case .http(429): return "Rate limited, retrying"
         case .http(let code): return "Server returned HTTP \(code)"
         case .decode(let what): return "Unexpected response: \(what)"
         case .network(let msg): return "Network error: \(msg)"

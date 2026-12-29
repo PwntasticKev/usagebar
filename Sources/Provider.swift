@@ -14,7 +14,7 @@ struct ProviderIcon: View {
 
     var body: some View {
         Image(systemName: provider.symbol)
-            .font(.system(size: size, weight: .bold))
+            .font(.system(size: size, weight: .medium))
             .foregroundStyle(provider.tint)
             .frame(width: size + 3)
     }

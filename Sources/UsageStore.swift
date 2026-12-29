@@ -13,6 +13,8 @@ final class UsageStore: ObservableObject {
     private var inFlight = false
 
     func start() {
+        claude = restored(.claude)
+        codex = restored(.codex)
         refresh()
         timer = Timer.scheduledTimer(withTimeInterval: Config.refreshInterval, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.refresh() }
@@ -35,9 +37,15 @@ final class UsageStore: ObservableObject {
             log("Codex", x)
             claude = claude.applying(c)
             codex = codex.applying(x)
+            if case .success(let snap) = c { LimitCache.save(snap, for: .claude) }
+            if case .success(let snap) = x { LimitCache.save(snap, for: .codex) }
             lastUpdated = Date()
             inFlight = false
         }
+    }
+
+    private func restored(_ provider: Provider) -> ProviderState {
+        LimitCache.load(provider).map { .stale($0, reason: "from before the last restart") } ?? .loading
     }
 
     private func log(_ name: String, _ result: Result<UsageSnapshot, UsageError>) {
