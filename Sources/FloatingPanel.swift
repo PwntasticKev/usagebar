@@ -1,10 +1,14 @@
 import AppKit
 import SwiftUI
 
-/// Borderless, non-activating panel pinned to the bottom-left of the primary display.
+/// Borderless, non-activating panel pinned to the bottom-left of the primary display, clear of the Dock.
 /// It lives only on the Space (desktop) it was opened on, so swiping to other desktops leaves it behind.
 final class FloatingPanel: NSPanel {
-    init(content: NSView) {
+    /// Bottom-left corner of the card, kept clear of the Dock by the app delegate.
+    var anchor: NSPoint
+
+    init(content: NSView, anchor: NSPoint) {
+        self.anchor = anchor
         super.init(
             contentRect: NSRect(origin: .zero, size: content.fittingSize),
             styleMask: [.borderless, .nonactivatingPanel],
@@ -54,14 +58,14 @@ final class FloatingPanel: NSPanel {
         contentView?.layoutSubtreeIfNeeded()
     }
 
-    /// Sizes the window to its content and anchors it to the bottom-left of the primary (menu-bar) display.
+    /// Sizes the window to its content and anchors it at `anchor`.
     /// Growth happens upward because the bottom-left origin stays fixed.
     func pinToCorner(animated: Bool) {
-        guard let screen = NSScreen.screens.first ?? NSScreen.main, let content = contentView else { return }
+        guard let content = contentView else { return }
         content.layoutSubtreeIfNeeded()
         let size = content.fittingSize
         let target = NSRect(
-            origin: NSPoint(x: screen.frame.minX + Layout.screenMargin, y: screen.frame.minY + Layout.screenMargin),
+            origin: anchor,
             size: size
         )
         guard animated else {
@@ -80,6 +84,8 @@ final class FloatingPanel: NSPanel {
 final class InteractiveHostingView<Content: View>: NSHostingView<Content> {
     var menuProvider: (() -> NSMenu)?
     var onHover: ((Bool) -> Void)?
+    /// Returns true when it used the click; otherwise the click goes on to the panel's buttons.
+    var onClick: (() -> Bool)?
     private var hoverArea: NSTrackingArea?
 
     override func updateTrackingAreas() {
@@ -97,6 +103,10 @@ final class InteractiveHostingView<Content: View>: NSHostingView<Content> {
 
     override func mouseEntered(with event: NSEvent) { onHover?(true) }
     override func mouseExited(with event: NSEvent) { onHover?(false) }
+
+    override func mouseDown(with event: NSEvent) {
+        if onClick?() != true { super.mouseDown(with: event) }
+    }
 
     override func rightMouseDown(with event: NSEvent) {
         guard let menu = menuProvider?() else { return }

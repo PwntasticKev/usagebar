@@ -32,5 +32,10 @@ cat > "$AGENT" <<PLIST
 </plist>
 PLIST
 
-launchctl bootstrap "gui/$(id -u)" "$AGENT"
+# launchd can refuse for a moment while the old copy is still shutting down.
+for attempt in 1 2 3 4 5; do
+  if launchctl bootstrap "gui/$(id -u)" "$AGENT" 2>/dev/null; then break; fi
+  if [ "$attempt" = 5 ]; then echo "Could not start $LABEL" >&2; exit 1; fi
+  sleep 1
+done
 echo "Installed $DEST and started at login via $AGENT"
